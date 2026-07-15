@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FortiOS 7.6 — Simulador de Examen</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand" id="brandHome" title="Ir al inicio">🛡️ <span>FortiOS 7.6 <b>Exam Simulator</b></span></div>
+  <div class="topbar-right">
+    <span id="timerBox" class="timer hidden">⏱ <span id="timerText">--:--</span></span>
+    <button id="themeToggle" class="icon-btn" title="Cambiar tema">🌓</button>
+  </div>
+</header>
+
+<main id="app">
+
+  <!-- ============ HOME ============ -->
+  <section id="view-home" class="view">
+    <div class="hero">
+      <h1>Simulador de Examen<br><span class="accent">FCP — FortiGate 7.6 Administrator</span></h1>
+      <p class="sub">Banco de preguntas generado a partir del <em>FortiOS 7.6 Administrator Study Guide</em> oficial (16 lecciones). Preguntas en inglés, como en el examen real.</p>
+      <div class="stats-row" id="bankStats"></div>
+    </div>
+
+    <div class="mode-cards">
+      <div class="card mode-card">
+        <h2>📝 Examen simulado</h2>
+        <p>Preguntas aleatorias de todas las lecciones, con temporizador. Sin retroalimentación hasta el final.</p>
+        <div class="field">
+          <label>Número de preguntas</label>
+          <select id="examCount">
+            <option value="30">30 preguntas</option>
+            <option value="50" selected>50 preguntas (estilo examen real)</option>
+            <option value="80">80 preguntas</option>
+            <option value="all">Todas las preguntas</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Tiempo límite</label>
+          <select id="examTime">
+            <option value="0">Sin límite</option>
+            <option value="60">60 minutos</option>
+            <option value="90" selected>90 minutos</option>
+            <option value="120">120 minutos</option>
+          </select>
+        </div>
+        <button class="btn primary" id="btnStartExam">Comenzar examen</button>
+      </div>
+
+      <div class="card mode-card">
+        <h2>📚 Modo práctica</h2>
+        <p>Elige las lecciones que quieras repasar. Retroalimentación y explicación inmediata en cada pregunta.</p>
+        <div class="lesson-picker-head">
+          <label>Lecciones</label>
+          <div>
+            <button class="btn tiny ghost" id="btnAllLessons">Todas</button>
+            <button class="btn tiny ghost" id="btnNoLessons">Ninguna</button>
+          </div>
+        </div>
+        <div id="lessonPicker" class="lesson-picker"></div>
+        <button class="btn primary" id="btnStartPractice">Comenzar práctica</button>
+      </div>
+    </div>
+
+    <div class="card history-card">
+      <h2>📊 Historial de intentos</h2>
+      <div id="historyList" class="history-list"><p class="muted">Aún no hay intentos registrados.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section id="view-quiz" class="view hidden">
+    <div class="quiz-layout">
+      <div class="quiz-main">
+        <div class="quiz-meta">
+          <span id="qProgress" class="pill">Pregunta 1 / 50</span>
+          <span id="qLesson" class="pill lesson-pill"></span>
+          <button id="btnFlag" class="btn tiny ghost">🚩 Marcar</button>
+        </div>
+        <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+        <div class="card question-card">
+          <p id="qType" class="qtype"></p>
+          <h2 id="qText" class="qtext"></h2>
+          <div id="qOptions" class="options"></div>
+          <div id="qFeedback" class="feedback hidden"></div>
+        </div>
+        <div class="quiz-nav">
+          <button class="btn ghost" id="btnPrev">← Anterior</button>
+          <button class="btn" id="btnCheck">Comprobar</button>
+          <button class="btn primary" id="btnNext">Siguiente →</button>
+          <button class="btn danger" id="btnFinish">Finalizar</button>
+        </div>
+      </div>
+      <aside class="quiz-side card">
+        <h3>Navegación</h3>
+        <div id="qGrid" class="qgrid"></div>
+        <div class="legend">
+          <span><i class="dot answered"></i> Respondida</span>
+          <span><i class="dot flagged"></i> Marcada</span>
+          <span><i class="dot current"></i> Actual</span>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ RESULTS ============ -->
+  <section id="view-results" class="view hidden">
+    <div class="card results-card">
+      <h1 id="resultTitle">Resultados</h1>
+      <div class="score-circle-wrap">
+        <svg viewBox="0 0 120 120" class="score-svg">
+          <circle cx="60" cy="60" r="52" class="score-bg"/>
+          <circle cx="60" cy="60" r="52" class="score-fg" id="scoreArc"/>
+        </svg>
+        <div class="score-num" id="scorePct">0%</div>
+      </div>
+      <p id="scoreDetail" class="score-detail"></p>
+      <p id="scoreVerdict" class="score-verdict"></p>
+      <h3>Desglose por lección</h3>
+      <div id="lessonBreakdown" class="breakdown"></div>
+      <div class="results-actions">
+        <button class="btn" id="btnReview">Revisar respuestas</button>
+        <button class="btn ghost" id="btnReviewWrong">Revisar solo incorrectas</button>
+        <button class="btn primary" id="btnHome">Volver al inicio</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ REVIEW ============ -->
+  <section id="view-review" class="view hidden">
+    <div class="review-head">
+      <h1>Revisión de respuestas</h1>
+      <button class="btn primary" id="btnBackResults">← Volver a resultados</button>
+    </div>
+    <div id="reviewList"></div>
+  </section>
+
+</main>
+
+<footer class="foot">Material de estudio no oficial, basado en el FortiOS 7.6 Administrator Study Guide de Fortinet. Solo para fines educativos.</footer>
+
+<script src="data/lesson01.js"></script>
+<script src="data/lesson02.js"></script>
+<script src="data/lesson03.js"></script>
+<script src="data/lesson04.js"></script>
+<script src="data/lesson05.js"></script>
+<script src="data/lesson06.js"></script>
+<script src="data/lesson07.js"></script>
+<script src="data/lesson08.js"></script>
+<script src="data/lesson09.js"></script>
+<script src="data/lesson10.js"></script>
+<script src="data/lesson11.js"></script>
+<script src="data/lesson12.js"></script>
+<script src="data/lesson13.js"></script>
+<script src="data/lesson14.js"></script>
+<script src="data/lesson15.js"></script>
+<script src="data/lesson16.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
